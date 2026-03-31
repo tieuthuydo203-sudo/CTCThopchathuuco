@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xưởng Lắp Ráp Phân Tử – Cô Thùy kute</title>
+    <!-- Import Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Pacifico&family=Roboto+Slab:wght@900&family=Nunito:wght@700&family=Itim&display=swap" rel="stylesheet">
+    <!-- Markdown Parser for AI responses -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            /* Rainbow Pastel Palette for Backgrounds */
+            --bg-left: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%); /* Hồng phấn rất nhạt */
+            --bg-center: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%); /* Vàng kem */
+            --bg-right: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%); /* Xanh trời */
+            --primary-color: #e91e63;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #fafafa;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            user-select: none;
+            font-size: 15px;
+        }
+
+        /* --- DIAMOND COUNTER --- */
+        #diamond-counter {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-family: 'Roboto Slab', serif;
+            font-weight: 900;
+            font-size: 1.5rem;
+            color: #29b6f6;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 3px solid #b3e5fc;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+        /* --- LASER SCAN EFFECT --- */
+        #laser-line {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 5px;
+            background: #00e676;
+            box-shadow: 0 0 15px #00e676, 0 0 30px #69f0ae;
+            z-index: 9999;
+            display: none;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+        @keyframes scanMove {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* --- SUCCESS OVERLAY --- */
+        #success-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(255,255,255,0.8);
+            z-index: 9998;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease-out;
+        }
+        #big-check {
+            font-size: 8rem;
+            color: #4caf50;
+            text-shadow: 0 5px 15px rgba(76,175,80,0.4);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #success-text {
+            font-family: 'Roboto Slab', serif;
+            font-size: 2rem;
+            color: #2e7d32;
+            margin-top: 20px;
+            font-weight: 900;
+        }
+        @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- 1. CỘT TRÁI (Hồng - Điều khiển) --- */
+        .col-left {
+            width: 25%;
+            background: var(--bg-left);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            z-index: 10;
+            overflow-y: auto;
+            border-right: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .control-panel {
+            background: rgba(255,255,255,0.6);
+            padding: 15px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: 2px solid #fff;
+        }
+
+        .panel-title {
+            text-align: center; color: var(--primary-color); 
+            font-family: 'Roboto Slab', serif; font-weight: 900; font-size: 1.1rem;
+            text-transform: uppercase; margin-bottom: 12px; 
+            text-shadow: 1px 1px 0px rgba(255,255,255,0.8);
+            border-bottom: 2px dashed #f48fb1; padding-bottom: 8px;
+        }
+
+        label { font-size: 0.9rem; font-weight: 800; color: #c2185b; margin-bottom: 5px; display: block; }
+
+        select#compoundSelect {
+            width: 100%; padding: 10px 35px 10px 15px; border: 2px solid #ddd; border-radius: 15px; 
+            background-color: #ffffff; color: #333; font-weight: 800; font-size: 0.9rem; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            appearance: none; -webkit-appearance: none; -moz-appearance: none;
+            background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23333333%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E');
+            background-repeat: no-repeat; background-position: right 12px center; background-size: 12px;
+            cursor: pointer; outline: none; transition: all 0.2s;
+        }
+        select#compoundSelect:hover { border-color: #f48fb1; }
+
+        .task-info {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            color: #d81b60; padding: 8px; border-radius: 15px; text-align: center;
+            box-shadow: 0 4px 8px rgba(255, 154, 158, 0.3); margin-top: 10px;
+            border: 2px solid #fff;
+        }
+
+        .chem-formula { font-family: 'Courier New', monospace; font-size: 1.6rem; font-weight: 900; text-shadow: 1px 1px 0px rgba(255,255,255,0.5); }
+
+        .btn {
+            width: 100%; padding: 10px 5px; border: none; border-radius: 15px;
+            font-family: 'Nunito', sans-serif; font-size: 0.95rem; font-weight: 900; cursor: pointer;
+            color: white; transition: all 0.3s ease; margin-top: 10px;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            text-transform: uppercase; letter-spacing: 0.5px; text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        .btn:active { transform: scale(0.95) !important; }
+        .btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
+
+        .btn-ai { background-image: linear-gradient(135deg, #667eea 0%, #764ba2 100%); box-shadow: 0 4px 10px rgba(118, 75, 162, 0.4); }
+        #btnSkeleton { background-image: linear-gradient(135deg, #FF8008 0%, #FFC837 100%); box-shadow: 0 4px 10px rgba(255, 128, 8, 0.4); }
+        #btnDraw { background-image: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); box-shadow: 0 4px 10px rgba(0, 242, 254, 0.4); }
+        #btnDraw.active { border: 2px solid #fff; box-shadow: 0 0 0 2px #00f2fe, inset 0 2px 4px rgba(0,0,0,0.3); }
+        .btn-reset { background-image: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); box-shadow: 0 4px 10px rgba(255, 65, 108, 0.4); }
+        .btn-check { background-image: linear-gradient(135deg, #0ba360 0%, #3cba92 100%); box-shadow: 0 4px 10px rgba(11, 163, 96, 0.4); }
+        
+        .music-area { margin-top: auto; padding-top: 10px; border-top: 2px dashed #f48fb1; }
+        .music-title { text-align: center; font-family: 'Dancing Script', cursive; font-size: 1.2rem; color: #d81b60; margin-bottom: 5px; }
+        .music-btns { display: flex; gap: 5px; }
+        .btn-music { flex: 1; margin-top: 0; background: #fce4ec; color: #880e4f; font-family: 'Nunito', sans-serif; font-size: 0.85rem; font-weight: bold; padding: 8px; border-radius: 12px; border: 1px solid #f8bbd0; cursor: pointer; white-space: nowrap; }
+
+        #btnBallStick { background-image: linear-gradient(135deg, #3f51b5 0%, #303f9f 100%); color: #fff; box-shadow: 0 4px 8px rgba(63, 81, 181, 0.4); }
+        #btnSpaceFill { background-image: linear-gradient(135deg, #009688 0%, #00796b 100%); color: #fff; box-shadow: 0 4px 8px rgba(0, 150, 136, 0.4); }
+        #btnBallStick.active, #btnSpaceFill.active { background-image: linear-gradient(135deg, #f8bbd0 0%, #f48fb1 100%); color: #880e4f; border: 2px solid #880e4f; }
+
+        /* SVG container style */
+        #skeletonContainer { width: 100%; display: flex; justify-content: center; background: #fff; border-radius: 10px; padding: 10px; box-shadow: inset 0 0 5px rgba(0,0,0,0.05); }
+        #skeletonContainer svg { max-width: 100%; height: auto; max-height: 150px; transition: transform 0.3s; cursor: zoom-in; }
+        #skeletonContainer svg.zoomed { transform: scale(1.5); cursor: zoom-out; }
+
+        /* Main Workspace Skeleton View - UPDATED SIZE */
+        #main-skeleton-view {
+            width: 100%; height: 100%;
+            display: none;
+            justify-content: center; align-items: center;
+            position: absolute; top:0; left:0; z-index: 20;
+            pointer-events: none;
+        }
+        #main-skeleton-view svg {
+            /* Reduced size for better visibility */
+            max-width: 60%; max-height: 60%;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.15));
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* --- 2. CỘT GIỮA (Vàng - Lắp ráp) --- */
+        .col-center { width: 50%; background: var(--bg-center); display: flex; flex-direction: column; padding: 15px; position: relative; }
+        .header-3d { background: #ffffff; padding: 10px 20px; border-radius: 25px; box-shadow: 6px 6px 12px rgba(0,0,0,0.08), -6px -6px 12px rgba(255,255,255,0.9); text-align: center; margin-bottom: 15px; border: 2px solid #fff59d; }
+        
+        /* Updated Main Title for single line fitting */
+        .main-title { 
+            font-family: 'Roboto Slab', serif; 
+            font-size: 1.5rem; /* Reduced size */
+            font-weight: 900; 
+            background: linear-gradient(to right, #ff00cc, #333399, #ff00cc); 
+            background-size: 200% auto; 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            text-transform: uppercase; 
+            margin: 0; 
+            letter-spacing: 2px; 
+            animation: rainbowMove 3s linear infinite; 
+            text-shadow: 3px 3px 0px rgba(0,0,0,0.1); 
+            filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.2));
+            white-space: nowrap; /* Force single line */
+        }
+        @keyframes rainbowMove { to { background-position: 200% center; } }
+
+        .cute-text { font-family: 'Pacifico', cursive; font-size: 1.2rem; color: #558b2f; margin: 5px 0 0 0; text-shadow: 1px 1px 0px #fff; }
+        .school-name { font-family: 'Nunito', sans-serif; font-size: 0.9rem; font-weight: 700; color: #795548; margin-top: 2px; font-style: italic; }
+
+        .workspace { flex: 1; background: #ffffff; border-radius: 30px; box-shadow: inset 4px 4px 8px rgba(0,0,0,0.05), inset -4px -4px 8px rgba(255,255,255,0.9); position: relative; overflow: hidden; border: 4px solid #fff9c4; cursor: default; }
+        .workspace.drawing { cursor: crosshair; }
+        #bond-layer { position: absolute; top:0; left:0; width:100%; height:100%; pointer-events: none; z-index: 5; }
+
+        .toolbar-area { height: 90px; display: flex; justify-content: center; align-items: center; margin-top: 15px; }
+        .toolbar-box { background: #fffde7; padding: 8px 25px; border-radius: 50px; box-shadow: 6px 6px 12px rgba(0,0,0,0.1), -6px -6px 12px rgba(255,255,255,0.8); display: flex; gap: 15px; border: 2px solid #fff; }
+        .atom-slot { width: 45px; height: 45px; border-radius: 50%; background: #fff9c4; box-shadow: inset 3px 3px 6px rgba(0,0,0,0.1), inset -3px -3px 6px rgba(255,255,255,0.8); display: flex; justify-content: center; align-items: center; }
+        .atom-label { text-align: center; font-size: 0.75rem; font-weight: 800; color: #555; margin-top: 4px; text-transform: uppercase; }
+
+        .atom { border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: 900; color: white; box-shadow: inset -3px -3px 8px rgba(0, 0, 0, 0.4), inset 3px 3px 8px rgba(255, 255, 255, 0.4), 2px 3px 6px rgba(0,0,0,0.3); cursor: grab; z-index: 10; user-select: none; position: absolute; transition: transform 0.1s; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .atom:active { cursor: grabbing; transform: scale(1.1); }
+        
+        .h-atom { background: radial-gradient(circle at 35% 35%, #ffffff, #bdbdbd); color: #333; width: 28px; height: 28px; font-size: 0.8rem; }
+        .c-atom { background: radial-gradient(circle at 35% 35%, #757575, #212121); width: 40px; height: 40px; font-size: 1rem; } 
+        .o-atom { background: radial-gradient(circle at 35% 35%, #ff8a80, #c62828); width: 40px; height: 40px; font-size: 1rem; } 
+        .n-atom { background: radial-gradient(circle at 35% 35%, #82b1ff, #1565c0); width: 40px; height: 40px; font-size: 1rem; } 
+        .cl-atom { background: radial-gradient(circle at 35% 35%, #a5d6a7, #2e7d32); width: 40px; height: 40px; font-size: 1rem; }
+
+        /* --- 3. CỘT PHẢI (Xanh - Thông tin) --- */
+        .col-right { width: 25%; background: var(--bg-right); padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 15px; margin: 15px; border-radius: 25px; box-shadow: 2px 0 10px rgba(0,0,0,0.05); border: 3px solid #ffffff; overflow-y: auto; }
+        .prop-header { text-align: center; color: #0277bd; font-family: 'Roboto Slab', serif; font-weight: 900; font-size: 1.3rem; margin-bottom: 5px; text-transform: uppercase; text-shadow: 1px 1px 0px #fff; border-bottom: 2px solid #81d4fa; padding-bottom: 10px; }
+        .prop-box { background: rgba(255,255,255,0.7); border-radius: 15px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: all 0.3s ease; }
+        .prop-box.active { box-shadow: 0 6px 12px rgba(0,0,0,0.1); background: #fff; }
+        .prop-trigger { padding: 12px 15px; background: rgba(255,255,255,0.4); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .prop-trigger:hover { background: rgba(255,255,255,0.8); }
+        .prop-label { font-size: 0.9rem; color: #01579b; font-weight: 800; text-transform: uppercase; }
+        .toggle-icon { font-weight: bold; color: #0288d1; font-size: 1rem; transition: transform 0.3s; }
+        .prop-box.active .toggle-icon { transform: rotate(180deg); }
+        .prop-content { display: none; padding: 15px; font-size: 0.9rem; color: #333; line-height: 1.5; font-weight: 600; background: #fff; border-top: 1px dashed #b3e5fc; max-height: 300px; overflow-y: auto; }
+        .prop-box.active .prop-content { display: block; animation: slideDown 0.3s ease-out; }
+        
+        .struct-formula { font-family: 'Courier New', monospace; font-weight: bold; font-size: 1.3rem; color: #d84315; text-align: center; }
+        .guide-text { color: #d84315; font-weight: bold; }
+        .skeletal-guide { font-style: italic; color: #555; background: #f0f4c3; padding: 10px; border-radius: 8px; margin-top: 10px; border-left: 4px solid #cddc39; }
+
+        /* QUIZ STYLES */
+        .quiz-container { display: flex; flex-direction: column; gap: 10px; }
+        .quiz-question { font-weight: bold; color: #01579b; margin-bottom: 5px; }
+        .quiz-options { display: flex; flex-direction: column; gap: 5px; }
+        .quiz-btn { background: #e1f5fe; border: 1px solid #b3e5fc; padding: 8px; border-radius: 8px; text-align: left; cursor: pointer; transition: 0.2s; font-size: 0.85rem; }
+        .quiz-btn:hover { background: #b3e5fc; }
+        .quiz-btn.correct { background: #c8e6c9; border-color: #4caf50; color: #2e7d32; }
+        .quiz-btn.wrong { background: #ffcdd2; border-color: #ef5350; color: #c62828; }
+        .quiz-feedback { margin-top: 5px; font-size: 0.8rem; font-style: italic; }
+        .quiz-reward { color: #ffca28; font-weight: bold; margin-left: 5px; }
+
+        #notification { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); padding: 10px 25px; border-radius: 30px; color: white; font-weight: bold; font-size: 1rem; box-shadow: 0 8px 20px rgba(0,0,0,0.25); display: none; z-index: 200; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 2000; display: none; justify-content: center; align-items: center; }
+        .modal-box { background: #fff; width: 90%; height: 90%; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 30px rgba(255,255,255,0.2); }
+        .modal-header { padding: 15px 20px; background: #eee; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 1.3rem; color: #1565c0; font-weight: 900; margin: 0; }
+        .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #c62828; }
+        #canvas3d { flex: 1; background: #000; position: relative; width: 100%; }
+        .modal-footer { padding: 15px; display: flex; justify-content: center; gap: 20px; background: #f5f5f5; align-items: center;}
+
+        /* Chat Styles */
+        .chat-container { flex: 1; display: flex; flex-direction: column; padding: 20px; background: #fdf2f8; overflow: hidden; }
+        .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; padding-bottom: 15px; }
+        .message { max-width: 80%; padding: 10px 15px; border-radius: 15px; font-size: 1rem; line-height: 1.5; }
+        .msg-ai { align-self: flex-start; background: #fff; border: 2px solid #f8bbd0; color: #880e4f; border-bottom-left-radius: 0; }
+        .msg-user { align-self: flex-end; background: #e1bee7; color: #4a148c; border-bottom-right-radius: 0; }
+        .chat-input-area { display: flex; gap: 10px; padding-top: 10px; border-top: 1px dashed #f48fb1; }
+        .chat-input { flex: 1; padding: 12px; border: 2px solid #f48fb1; border-radius: 25px; outline: none; font-size: 1rem; }
+        .chat-send { background: #ad1457; color: white; border: none; padding: 0 25px; border-radius: 25px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .chat-send:hover { background: #880e4f; }
+        .typing-indicator { font-style: italic; color: #888; font-size: 0.9rem; margin-left: 10px; display: none; }
+
+        @media (max-width: 1024px) {
+            body { flex-direction: column; overflow: auto; height: auto; }
+            .col-left, .col-center, .col-right { width: 100%; }
+            .workspace { height: 500px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="diamond-counter">💎 <span id="diamond-score">0</span></div>
+
+    <!-- LASER & OVERLAY -->
+    <div id="laser-line"></div>
+    <div id="success-overlay">
+        <div id="big-check">✅</div>
+        <div id="success-text">Tuyệt vời! Chính xác</div>
+    </div>
+
+    <!-- 1. CỘT TRÁI (Điều khiển) -->
+    <div class="col-left">
+        <div class="control-panel">
+            <div class="panel-title">Bảng Điều Khiển</div>
+            
+            <label>Chọn chất:</label>
+            <select id="compoundSelect" onchange="changeTask()">
+                <optgroup label="1. Alkane">
+                    <option value="ch4">Methane</option>
+                    <option value="c2h6">Ethane</option>
+                    <option value="c3h8">Propane</option>
+                </optgroup>
+                <optgroup label="2. Alkene">
+                    <option value="c2h4">Ethene</option>
+                    <option value="c3h6">Propene</option>
+                </optgroup>
+                <optgroup label="3. Alkyne">
+                    <option value="c2h2">Ethyne</option>
+                    <option value="c3h4">Propyne</option>
+                </optgroup>
+                <optgroup label="4. Halogen">
+                    <option value="ch3cl">Chloromethane</option>
+                    <option value="c2h5cl">Chloroethane</option>
+                </optgroup>
+                <optgroup label="5. Hydrocarbon thơm">
+                    <option value="c6h6">Benzene</option>
+                    <option value="c7h8">Methylbenzene (Toluene)</option>
+                    <option value="c8h8">Styrene</option>
+                </optgroup>
+                <optgroup label="6. Alcohol">
+                    <option value="ch3oh">Methanol</option>
+                    <option value="c2h5oh">Ethanol</option>
+                </optgroup>
+                <optgroup label="7. Phenol">
+                    <option value="c6h5oh">Phenol</option>
+                </optgroup>
+                <optgroup label="8. Aldehyde">
+                    <option value="hcho">Methanal</option>
+                    <option value="ch3cho">Ethanal</option>
+                </optgroup>
+                <optgroup label="9. Carboxylic Acid">
+                    <option value="hcooh">Methanoic Acid</option>
+                    <option value="ch3cooh">Ethanoic Acid</option>
+                </optgroup>
+                <optgroup label="10. Ester">
+                    <option value="c3h6o2">Methyl Acetate</option>
+                    <option value="c4h8o2">Ethyl Acetate</option>
+                </optgroup>
+                <optgroup label="11. Amine">
+                    <option value="ch5n">Methylamine</option>
+                    <option value="c2h7n">Ethylamine</option>
+                    <option value="c4h11n">Diethylamine</option>
+                    <option value="c3h9n">Trimethylamine</option>
+                    <option value="c6h7n">Aniline</option>
+                </optgroup>
+                <optgroup label="12. Amino Acid">
+                    <option value="c2h5no2">Glycine</option>
+                    <option value="c3h7no2">Alanine</option>
+                    <option value="c5h11no2">Valine</option>
+                    <option value="c6h14n2o2">Lysine</option>
+                    <option value="c5h9no4">Glutamic Acid</option>
+                </optgroup>
+            </select>
+
+            <div class="task-info">
+                <div id="taskFormula" class="chem-formula">CH₄</div>
+            </div>
+
+            <!-- BUTTONS WITH NUNITO FONT -->
+            <button class="btn btn-ai" onclick="openAIChat()">🤖 Hỏi Cô Thùy Kute</button>
+            <button class="btn" id="btnSkeleton" onclick="createSkeleton()">⬡ Tạo khung</button>
+            <button class="btn" id="btnDraw" onclick="toggleDraw()">✏️ Vẽ liên kết</button>
+            <button class="btn btn-reset" onclick="resetBoard()">🗑️ Xóa bàn</button>
+            <button class="btn btn-check" onclick="checkResult()">📑 Kiểm tra</button>
+
+            <!-- MUSIC CONTROLS -->
+            <div class="music-area">
+                <div class="music-title">🎵 Music Lounge</div>
+                <div class="music-btns">
+                    <button class="btn-music" onclick="document.getElementById('musicInput').click()">📂 Mở nhạc</button>
+                    <button class="btn-music" id="btnPlayMusic" onclick="toggleMusic()">▶️ Bật/Tắt</button>
+                </div>
+                <input type="file" id="musicInput" accept="audio/*" style="display:none" onchange="handleMusicFile(this)">
+                <audio id="bgAudio" loop></audio>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. CỘT GIỮA (Lắp ráp) -->
+    <div class="col-center">
+        <div class="header-3d">
+            <h1 class="main-title">XƯỞNG LẮP RÁP PHÂN TỬ</h1>
+            <p class="cute-text">Cô Thùy Kute</p>
+            <div class="school-name">Trường THCS & THPT Hoa Sen</div>
+        </div>
+
+        <div class="workspace" id="workspace">
+            <div id="notification">Thông báo</div>
+            <div id="main-skeleton-view"></div>
+            <svg id="bond-layer"></svg>
+        </div>
+
+        <div class="toolbar-area">
+            <div class="toolbar-box">
+                <div style="text-align:center;">
+                    <div class="atom-slot"><div class="atom c-atom" draggable="true" ondragstart="dragStart(event, 'C')">C</div></div>
+                    <div class="atom-label">Carbon</div>
+                </div>
+                <div style="text-align:center;">
+                    <div class="atom-slot"><div class="atom h-atom" draggable="true" ondragstart="dragStart(event, 'H')">H</div></div>
+                    <div class="atom-label">Hydrogen</div>
+                </div>
+                <div style="text-align:center;">
+                    <div class="atom-slot"><div class="atom o-atom" draggable="true" ondragstart="dragStart(event, 'O')">O</div></div>
+                    <div class="atom-label">Oxygen</div>
+                </div>
+                <div style="text-align:center;">
+                    <div class="atom-slot"><div class="atom n-atom" draggable="true" ondragstart="dragStart(event, 'N')">N</div></div>
+                    <div class="atom-label">Nitrogen</div>
+                </div>
+                <div style="text-align:center;">
+                    <div class="atom-slot"><div class="atom cl-atom" draggable="true" ondragstart="dragStart(event, 'Cl')">Cl</div></div>
+                    <div class="atom-label">Chlorine</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. CỘT PHẢI (Thông tin chất) -->
+    <div class="col-right">
+        <div class="prop-header">NỘI DUNG HỌC TẬP</div>
+        
+        <!-- Box 0: Hướng dẫn lắp ráp -->
+        <div class="prop-box" onclick="toggleProp(this)">
+            <div class="prop-trigger">
+                <div class="prop-label">Gợi ý lắp ráp</div>
+                <div class="toggle-icon">▼</div>
+            </div>
+            <div class="prop-content">
+                <div class="guide-text" id="propGuide"></div>
+            </div>
+        </div>
+
+        <!-- Box 1 -->
+        <div class="prop-box" onclick="toggleProp(this)">
+            <div class="prop-trigger">
+                <div class="prop-label">Cấu tạo thu gọn</div>
+                <div class="toggle-icon">▼</div>
+            </div>
+            <div class="prop-content">
+                <div class="struct-formula" id="propStruct">CH4</div>
+            </div>
+        </div>
+        
+        <!-- Box 1.5: Skeletal Structure & Guide (MODIFIED) -->
+        <div class="prop-box active" onclick="toggleProp(this)">
+            <div class="prop-trigger">
+                <div class="prop-label">CÔNG THỨC KHUNG PHÂN TỬ</div>
+                <div class="toggle-icon">▼</div>
+            </div>
+            <div class="prop-content">
+                <div class="skeletal-guide" id="skeletalGuide">
+                    <!-- Guide text injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Box 4: Quiz (NEW) -->
+        <div class="prop-box" onclick="toggleProp(this)">
+            <div class="prop-trigger">
+                <div class="prop-label">GÓC TRẮC NGHIỆM</div>
+                <div class="toggle-icon">▼</div>
+            </div>
+            <div class="prop-content" id="quizContent">
+                <!-- Quiz injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D MODAL -->
+    <div id="modal3d" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="modalTitle">Mô hình 3D</h3>
+                <button class="close-btn" onclick="closeModal()">✖</button>
+            </div>
+            <div id="canvas3d">
+                <div id="loadingText" style="color:white; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:1.5rem;">Đang tải...</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="btnBallStick" style="width:auto;" onclick="setRenderMode('ballStick')">Rỗng</button>
+                <button class="btn" id="btnSpaceFill" style="width:auto;" onclick="setRenderMode('spaceFill')">Đặc</button>
+                <button class="btn" style="width:auto; background:#ffe0b2; color:#e65100;" id="btnRotate" onclick="toggleRotate()">⏸️ Dừng xoay</button>
+                <button class="btn" style="width:auto; background:#ffcc80; color:#e65100;" onclick="closeModal()">⬅️ Quay lại</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI CHAT MODAL -->
+    <div id="modalAI" class="modal-overlay">
+        <div class="modal-box" style="width: 80%; height: 80%; background: #fdf2f8;">
+            <div class="modal-header" style="background: #f8bbd0; color: #880e4f;">
+                <h3>🤖 Trợ Lý Cô Thùy AI</h3>
+                <button class="close-btn" onclick="closeAIChat()" style="color: #880e4f;">✖</button>
+            </div>
+            <div class="chat-container">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message msg-ai">
+                        Chào em! Cô là trợ lý AI của cô Thùy nè. Em đang tìm hiểu về chất nào? Có cần cô giúp gì không? 😊
+                    </div>
+                </div>
+                <div class="typing-indicator" id="aiTyping">Cô đang suy nghĩ...</div>
+                <div class="chat-input-area">
+                    <input type="text" class="chat-input" id="chatInput" placeholder="Nhập câu hỏi của em vào đây..." onkeypress="if(event.key==='Enter') sendChat()">
+                    <button class="chat-send" onclick="sendChat()">GỬI</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // *** GEMINI API CONFIGURATION ***
+        const apiKey = ""; // <--- ĐIỀN API KEY CỦA BẠN VÀO ĐÂY
+
+        let diamonds = 0;
+        const diamondEl = document.getElementById('diamond-score');
+
+        async function callGemini(promptText) {
+            if (!apiKey) {
+                notify("⚠️ Chưa nhập API Key!", false);
+                return "Lỗi: Vui lòng nhập API Key trong mã nguồn để sử dụng tính năng này.";
+            }
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }]
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                if (data.error) {
+                    console.error("Gemini API Error:", data.error);
+                    return "Xin lỗi, cô đang bận chút xíu (Lỗi kết nối AI). Em thử lại sau nhé!";
+                }
+                return data.candidates[0].content.parts[0].text;
+            } catch (error) {
+                console.error("Fetch Error:", error);
+                return "Có lỗi xảy ra khi kết nối với máy chủ.";
+            }
+        }
+
+        // --- AI CHAT LOGIC ---
+        function openAIChat() {
+            document.getElementById('modalAI').style.display = 'flex';
+        }
+
+        function closeAIChat() {
+            document.getElementById('modalAI').style.display = 'none';
+        }
+
+        async function sendChat() {
+            const input = document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            addMessage(msg, 'user');
+            input.value = '';
+            document.getElementById('aiTyping').style.display = 'block';
+
+            const currentMolecule = db[curKey].n;
+            const systemPrompt = `
+                Bạn là Cô Thùy, một giáo viên hóa học cấp 2/3 ở Việt Nam cực kỳ dễ thương, thân thiện và "kute".
+                Bạn sử dụng nhiều emoji, giọng điệu ân cần, xưng "cô" và gọi người dùng là "em".
+                Học sinh đang học về chất: ${currentMolecule}.
+                Hãy trả lời câu hỏi của học sinh một cách chính xác nhưng đơn giản, dễ hiểu, gắn với thực tế.
+                Nếu học sinh hỏi gợi ý lắp ráp, hãy đưa ra gợi ý nhỏ.
+                Câu hỏi của học sinh: "${msg}"
+            `;
+
+            const response = await callGemini(systemPrompt);
+            document.getElementById('aiTyping').style.display = 'none';
+            addMessage(response, 'ai');
+        }
+
+        function addMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = `message msg-${sender}`;
+            div.innerHTML = marked.parse(text); 
+            const container = document.getElementById('chatMessages');
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- DATA WITH SKELETAL GUIDE & QUIZ ---
+        // Guide Rules: Zig-zag chain, C-H implicit, Heteroatoms explicit
+        const db = {
+            'ch4': { 
+                n:'Methane', f:'CH₄', s:'CH₄', req:{C:1,H:4}, 
+                guide: "Lấy 1 nguyên tử Carbon (đen) và 4 nguyên tử Hydrogen (trắng). Đặt C ở giữa và gắn 4 H xung quanh để tạo hình tứ diện đều.",
+                sk_guide: "Methane là alkane đơn giản nhất. Khung phân tử chỉ là một điểm (tượng trưng cho C), nhưng thường viết đầy đủ CH₄ để tránh nhầm lẫn.",
+                quiz: [
+                    {q: "Công thức phân tử của Methane là gì?", opt: ["CH₂", "CH₃", "CH₄", "C₂H₆"], ans: 2},
+                    {q: "Trong phân tử Methane có bao nhiêu liên kết sigma (σ)?", opt: ["1", "2", "3", "4"], ans: 3, expl: "Có 4 liên kết đơn C-H, mỗi liên kết đơn là 1 sigma."},
+                    {q: "Nguyên tử Carbon trong Methane ở trạng thái lai hóa nào?", opt: ["sp", "sp²", "sp³", "Không lai hóa"], ans: 2},
+                    {q: "Hình dạng không gian của phân tử Methane là gì?", opt: ["Tam giác đều", "Tứ diện đều", "Đường thẳng", "Gấp khúc"], ans: 1},
+                    {q: "Góc liên kết H-C-H trong Methane là bao nhiêu?", opt: ["90°", "109,5°", "120°", "180°"], ans: 1}
+                ]
+            },
+            'c2h6': { 
+                n:'Ethane', f:'C₂H₆', s:'CH₃-CH₃', req:{C:2,H:6}, 
+                guide: "Lấy 2 nguyên tử Carbon và 6 nguyên tử Hydrogen. Nối 2 C với nhau trước, sau đó chia đều mỗi C gắn với 3 H.",
+                sk_guide: "Vẽ một đoạn thẳng. Hai đầu mút của đoạn thẳng đại diện cho 2 nguyên tử Carbon. Các nguyên tử H liên kết với C được ẩn đi.",
+                quiz: [
+                    {q: "Công thức cấu tạo thu gọn của Ethane là:", opt: ["CH₃-CH₂-CH₃", "CH₃-CH₃", "CH₂=CH₂", "CH≡CH"], ans: 1},
+                    {q: "Số liên kết sigma (σ) trong phân tử Ethane là:", opt: ["5", "6", "7", "8"], ans: 2, expl: "6 liên kết C-H + 1 liên kết C-C = 7 sigma."},
+                    {q: "Liên kết giữa hai nguyên tử Carbon trong Ethane là liên kết gì?", opt: ["Đơn", "Đôi", "Ba", "Ion"], ans: 0},
+                    {q: "Trạng thái lai hóa của Carbon trong Ethane:", opt: ["sp", "sp²", "sp³", "dsp²"], ans: 2},
+                    {q: "Ethane thuộc dãy đồng đẳng nào?", opt: ["Alkane", "Alkene", "Alkyne", "Arene"], ans: 0}
+                ]
+            },
+            'c3h8': { 
+                n:'Propane', f:'C₃H₈', s:'CH₃-CH₂-CH₃', req:{C:3,H:8}, 
+                guide: "Lấy 3 C và 8 H. Nối 3 C thành một hàng thẳng. Gắn các H vào xung quanh để đảm bảo mỗi C đủ 4 liên kết.",
+                sk_guide: "Vẽ đường gấp khúc (zig-zag) gồm 2 đoạn. 3 điểm (2 đầu + 1 đỉnh) đại diện cho 3 nguyên tử Carbon.",
+                quiz: [
+                    {q: "CTPT của Propane là:", opt: ["C₂H₆", "C₃H₆", "C₃H₈", "C₄H₁₀"], ans: 2},
+                    {q: "Số liên kết C-C trong Propane:", opt: ["1", "2", "3", "4"], ans: 1},
+                    {q: "Số liên kết sigma (σ) trong phân tử C₃H₈:", opt: ["8", "9", "10", "11"], ans: 2, expl: "8 C-H + 2 C-C = 10 sigma."},
+                    {q: "Propane là thành phần chính của loại khí nào?", opt: ["Khí biogas", "Khí thiên nhiên", "Khí gas hóa lỏng (LPG)", "Khí than ướt"], ans: 2},
+                    {q: "Carbon số 2 trong Propane liên kết với bao nhiêu H?", opt: ["1", "2", "3", "4"], ans: 1}
+                ]
+            },
+            'c2h4': { 
+                n:'Ethene', f:'C₂H₄', s:'CH₂=CH₂', req:{C:2,H:4}, 
+                guide: "Lấy 2 C và 4 H. Nối 2 C bằng liên kết ĐÔI (vẽ 2 đường nối). Sau đó mỗi C gắn thêm 2 H.",
+                sk_guide: "Vẽ hai đường thẳng song song sát nhau tượng trưng cho liên kết đôi giữa 2 Carbon.",
+                quiz: [
+                    {q: "Ethene thuộc dãy đồng đẳng nào?", opt: ["Alkane", "Alkene", "Alkyne", "Arene"], ans: 1},
+                    {q: "Trong Ethene có bao nhiêu liên kết pi (π)?", opt: ["0", "1", "2", "3"], ans: 1, expl: "Liên kết đôi gồm 1 sigma và 1 pi."},
+                    {q: "Số liên kết sigma (σ) trong C₂H₄:", opt: ["4", "5", "6", "7"], ans: 1, expl: "4 C-H + 1 C-C = 5 sigma."},
+                    {q: "Carbon trong Ethene lai hóa:", opt: ["sp", "sp²", "sp³", "Không lai hóa"], ans: 1},
+                    {q: "Góc liên kết H-C-H dự kiến trong Ethene:", opt: ["109.5°", "120°", "180°", "90°"], ans: 1}
+                ]
+            },
+            'c3h6': { 
+                n:'Propene', f:'C₃H₆', s:'CH₂=CH-CH₃', req:{C:3,H:6}, 
+                guide: "Lấy 3 C và 6 H. Nối 3 C lại, trong đó có một liên kết ĐÔI giữa 2 C đầu tiên. Bổ sung H cho đủ hóa trị.",
+                sk_guide: "Vẽ đường gấp khúc, thêm một nét gạch song song tại một đoạn để biểu diễn liên kết đôi.",
+                quiz: [
+                    {q: "CTPT của Propene:", opt: ["C₃H₈", "C₃H₆", "C₃H₄", "C₄H₈"], ans: 1},
+                    {q: "Propene có bao nhiêu liên kết đôi C=C?", opt: ["1", "2", "3", "0"], ans: 0},
+                    {q: "Tổng số liên kết sigma trong Propene:", opt: ["7", "8", "9", "10"], ans: 1, expl: "6 C-H + 2 C-C = 8 sigma."},
+                    {q: "Sản phẩm trùng hợp của Propene là:", opt: ["PE", "PVC", "PP", "PS"], ans: 2},
+                    {q: "Số nguyên tử Carbon lai hóa sp² trong Propene:", opt: ["1", "2", "3", "0"], ans: 1}
+                ]
+            },
+            'c2h2': { 
+                n:'Ethyne', f:'C₂H₂', s:'CH≡CH', req:{C:2,H:2}, 
+                guide: "Lấy 2 C và 2 H. Nối 2 C với nhau bằng liên kết BA (vẽ 3 đường nối). Mỗi C gắn thêm 1 H ở hai đầu.",
+                sk_guide: "Vẽ ba đường thẳng song song sát nhau tượng trưng cho liên kết ba.",
+                quiz: [
+                    {q: "Tên gọi thường của Ethyne là:", opt: ["Etylen", "Axetilen", "Propilen", "Metan"], ans: 1},
+                    {q: "Trong phân tử C₂H₂ có số liên kết pi (π) là:", opt: ["1", "2", "3", "4"], ans: 1, expl: "Liên kết ba gồm 1 sigma và 2 pi."},
+                    {q: "Số liên kết sigma (σ) trong Ethyne:", opt: ["1", "2", "3", "4"], ans: 2, expl: "2 C-H + 1 C-C = 3 sigma."},
+                    {q: "Trạng thái lai hóa của C trong Ethyne:", opt: ["sp", "sp²", "sp³", "Không lai hóa"], ans: 0},
+                    {q: "Phân tử Ethyne có hình dạng:", opt: ["Tứ diện", "Tam giác", "Đường thẳng", "Gấp khúc"], ans: 2}
+                ]
+            },
+            'c3h4': { 
+                n:'Propyne', f:'C₃H₄', s:'CH≡C-CH₃', req:{C:3,H:4}, 
+                guide: "Lấy 3 C và 4 H. Nối 3 C lại, tạo một liên kết BA ở đầu mạch. Gắn H sao cho C đầu có 1H, C giữa không có H, C cuối có 3H.",
+                sk_guide: "Vẽ đường thẳng cho phần liên kết ba, nối tiếp zic-zac ra nhóm thế. Liên kết ba thể hiện bằng 3 gạch.",
+                quiz: [
+                    {q: "CTPT của Propyne là:", opt: ["C₃H₆", "C₃H₄", "C₃H₈", "C₄H₆"], ans: 1},
+                    {q: "Số liên kết pi (π) trong Propyne:", opt: ["1", "2", "3", "4"], ans: 1},
+                    {q: "Tổng số liên kết sigma (σ):", opt: ["4", "5", "6", "7"], ans: 2, expl: "4 C-H + 2 C-C = 6 sigma."},
+                    {q: "Propyne có phản ứng với AgNO₃/NH₃ không?", opt: ["Có", "Không", "Chỉ khi đun nóng", "Chỉ khi có xúc tác"], ans: 0},
+                    {q: "Số nguyên tử C lai hóa sp trong Propyne:", opt: ["1", "2", "3", "0"], ans: 1}
+                ]
+            },
+            'ch3cl': { 
+                n:'Chloromethane', f:'CH₃Cl', s:'CH₃-Cl', req:{C:1,H:3,Cl:1}, 
+                guide: "Lấy 1 C, 3 H và 1 Chlorine (xanh lá). Gắn tất cả xung quanh nguyên tử C trung tâm.",
+                sk_guide: "Vẽ một đoạn thẳng, một đầu để trống (hiểu là C), đầu kia ghi kí hiệu Cl.",
+                quiz: [
+                    {q: "Chloromethane thuộc loại dẫn xuất nào?", opt: ["Halogen", "Alcohol", "Phenol", "Amin"], ans: 0},
+                    {q: "Số liên kết sigma trong CH₃Cl:", opt: ["2", "3", "4", "5"], ans: 2},
+                    {q: "Công thức tổng quát của dẫn xuất monochloro alkane no là:", opt: ["CnH2nCl", "CnH2n+1Cl", "CnH2n-1Cl", "CnH2n+2Cl"], ans: 1},
+                    {q: "Mô hình phân tử CH₃Cl tương tự chất nào?", opt: ["CH₄", "C₂H₄", "C₂H₂", "C₆H₆"], ans: 0},
+                    {q: "Nguyên tử Cl liên kết với C bằng liên kết:", opt: ["Cộng hóa trị", "Ion", "Kim loại", "Hydro"], ans: 0}
+                ]
+            },
+            'c2h5cl': { 
+                n:'Chloroethane', f:'C₂H₅Cl', s:'CH₃-CH₂-Cl', req:{C:2,H:5,Cl:1}, 
+                guide: "Lấy 2 C, 5 H và 1 Cl. Nối 2 C với nhau. Một C gắn 3 H, C còn lại gắn 2 H và 1 Cl.",
+                sk_guide: "Vẽ đường gấp khúc 2 đoạn. Đầu cuối ghi Cl.",
+                quiz: [
+                    {q: "Tên gốc-chức của C₂H₅Cl là:", opt: ["Vinyl chloride", "Ethyl chloride", "Methyl chloride", "Propyl chloride"], ans: 1},
+                    {q: "Số liên kết sigma C-H trong phân tử:", opt: ["3", "4", "5", "6"], ans: 2},
+                    {q: "Tổng số liên kết sigma trong C₂H₅Cl:", opt: ["5", "6", "7", "8"], ans: 2},
+                    {q: "Phản ứng đặc trưng của dẫn xuất halogen là:", opt: ["Phản ứng thế nguyên tử halogen", "Phản ứng tráng bạc", "Phản ứng trùng ngưng", "Phản ứng màu biure"], ans: 0},
+                    {q: "Dùng để gây tê cục bộ trong y học:", opt: ["Đúng", "Sai", "Chưa rõ", "Tùy nồng độ"], ans: 0}
+                ]
+            },
+            'c6h6': { 
+                n:'Benzene', f:'C₆H₆', s:'Vòng lục giác', req:{C:6,H:6}, 
+                guide: "Lấy 6 C và 6 H. Xếp 6 C thành vòng lục giác đều. Vẽ liên kết đơn xen kẽ liên kết đôi (hoặc vòng tròn ở giữa). Mỗi C gắn 1 H.",
+                sk_guide: "Vẽ hình lục giác đều. Bên trong vẽ vòng tròn (hoặc 3 gạch đôi xen kẽ) để biểu thị hệ liên hợp thơm.",
+                quiz: [
+                    {q: "Cấu trúc của Benzene là hình gì?", opt: ["Ngũ giác đều", "Lục giác đều", "Hình vuông", "Tam giác"], ans: 1},
+                    {q: "Số liên kết pi (π) trong vòng Benzene được coi là:", opt: ["1", "2", "3", "4"], ans: 2},
+                    {q: "Số liên kết sigma (σ) trong phân tử C₆H₆:", opt: ["6", "10", "12", "15"], ans: 2, expl: "6 C-C + 6 C-H = 12 sigma."},
+                    {q: "Tất cả các nguyên tử trong Benzene có cùng nằm trên một mặt phẳng không?", opt: ["Có", "Không", "Chỉ C nằm trên mp", "Chỉ H nằm trên mp"], ans: 0},
+                    {q: "Góc liên kết C-C-C trong vòng Benzene là:", opt: ["90°", "109.5°", "120°", "180°"], ans: 2}
+                ]
+            },
+            'c7h8': { 
+                n:'Toluene', f:'C₇H₈', s:'C₆H₅-CH₃', req:{C:7,H:8}, 
+                guide: "Tạo một vòng Benzen (6C, 5H). Tại vị trí C thứ 6, thay H bằng nhóm Methyl (-CH3).",
+                sk_guide: "Vẽ vòng lục giác (nhân thơm). Từ một đỉnh vẽ thêm một gạch thẳng ra ngoài (nhóm Methyl).",
+                quiz: [
+                    {q: "Tên thay thế của Toluene là:", opt: ["Ethylbenzene", "Methylbenzene", "Vinylbenzene", "Propylbenzene"], ans: 1},
+                    {q: "Số liên kết sigma (σ) trong Toluene:", opt: ["12", "13", "14", "15"], ans: 3, expl: "12 (vòng benzen trừ 1H) + 1 (lk C-C nhánh) + 3 (lk C-H nhánh) = 15."},
+                    {q: "Toluene phản ứng thế vào vòng dễ hay khó hơn Benzene?", opt: ["Khó hơn", "Dễ hơn", "Như nhau", "Không phản ứng"], ans: 1},
+                    {q: "Vị trí ưu tiên thế trên vòng Toluene:", opt: ["Meta", "Ortho và Para", "Chỉ Ortho", "Chỉ Para"], ans: 1},
+                    {q: "Số nguyên tử Carbon lai hóa sp² trong Toluene:", opt: ["6", "7", "5", "1"], ans: 0}
+                ]
+            },
+            'c8h8': { 
+                n:'Styrene', f:'C₈H₈', s:'C₆H₅-CH=CH₂', req:{C:8,H:8}, 
+                guide: "Tạo vòng Benzen. Thay một H bằng nhóm Vinyl (-CH=CH2).",
+                sk_guide: "Vẽ vòng lục giác thơm. Gắn thêm nhóm vinyl (2 gạch nối đôi) vào một đỉnh.",
+                quiz: [
+                    {q: "Tên gọi khác của Styrene là:", opt: ["Vinylbenzene", "Ethylbenzene", "Methylbenzene", "Allylbenzene"], ans: 0},
+                    {q: "Số liên kết pi (π) trong phân tử Styrene:", opt: ["3", "4", "5", "1"], ans: 1, expl: "3 trong vòng + 1 ngoài nhánh = 4 pi."},
+                    {q: "Số liên kết sigma (σ) trong C₈H₈:", opt: ["14", "15", "16", "17"], ans: 2},
+                    {q: "Styrene có làm mất màu nước Brom không?", opt: ["Có", "Không", "Chỉ khi đun nóng", "Chỉ khi có xúc tác"], ans: 0},
+                    {q: "Trùng hợp Styrene thu được nhựa:", opt: ["PE", "PP", "PS", "PVC"], ans: 2}
+                ]
+            },
+            'ch3oh': { 
+                n:'Methanol', f:'CH₃OH', s:'CH₃-OH', req:{C:1,H:4,O:1}, 
+                guide: "Lấy 1 C, 4 H, 1 O (đỏ). Nối C với O. Gắn 3 H vào C và 1 H vào O (tạo nhóm -OH).",
+                sk_guide: "Vẽ một gạch nối, cuối gạch ghi nhóm OH. (Lưu ý: Thường vẽ CH3OH rõ ràng thay vì gạch trơn).",
+                quiz: [
+                    {q: "Methanol là chất lỏng, rất độc, gây mù mắt đúng không?", opt: ["Đúng", "Sai", "Tùy nồng độ", "Không độc"], ans: 0},
+                    {q: "Số liên kết sigma trong CH₃OH:", opt: ["3", "4", "5", "6"], ans: 2, expl: "3 C-H + 1 C-O + 1 O-H = 5 sigma."},
+                    {q: "Bậc của alcohol Methanol là:", opt: ["1", "2", "3", "Không phân bậc"], ans: 0},
+                    {q: "Oxi hóa Methanol bằng CuO đun nóng tạo ra:", opt: ["HCHO", "CH3CHO", "HCOOH", "CO2"], ans: 0},
+                    {q: "Liên kết O-H phân cực về phía nào?", opt: ["Oxi", "Hydro", "Không phân cực", "Carbon"], ans: 0}
+                ]
+            },
+            'c2h5oh': { 
+                n:'Ethanol', f:'C₂H₅OH', s:'C₂H₅-OH', req:{C:2,H:6,O:1}, 
+                guide: "Lấy 2 C, 6 H, 1 O. Nối C-C-O. Gắn H để tạo nhóm CH3-CH2-OH.",
+                sk_guide: "Vẽ đường gấp khúc. Đỉnh cuối cùng nối với nhóm OH.",
+                quiz: [
+                    {q: "Ethanol còn được gọi là:", opt: ["Cồn", "Giấm", "Phèn", "Vôi"], ans: 0},
+                    {q: "Độ rượu là gì?", opt: ["Khối lượng rượu/100g dd", "Thể tích rượu/100ml dd", "Số mol rượu/1 lít", "Nhiệt độ sôi"], ans: 1},
+                    {q: "Số liên kết sigma (σ) trong C₂H₅OH:", opt: ["7", "8", "9", "10"], ans: 1},
+                    {q: "Ethanol phản ứng với Na sinh ra khí gì?", opt: ["O₂", "H₂", "CO₂", "Cl₂"], ans: 1},
+                    {q: "Bậc của alcohol Ethanol là:", opt: ["1", "2", "3", "4"], ans: 0}
+                ]
+            },
+            'c6h5oh': { 
+                n:'Phenol', f:'C₆H₅OH', s:'C₆H₅-OH', req:{C:6,H:6,O:1}, 
+                guide: "Tạo vòng Benzen. Thay một nguyên tử H bằng nhóm -OH (Oxi đỏ nối với H).",
+                sk_guide: "Vẽ vòng benzen (lục giác + tròn). Nối một đỉnh với nhóm OH.",
+                quiz: [
+                    {q: "Phenol có tính chất nào sau đây?", opt: ["Axit mạnh", "Axit rất yếu", "Bazơ mạnh", "Bazơ yếu"], ans: 1},
+                    {q: "Hiện tượng khi cho nước Brom vào dung dịch Phenol:", opt: ["Mất màu", "Kết tủa trắng", "Kết tủa vàng", "Không hiện tượng"], ans: 1},
+                    {q: "Số liên kết sigma trong phân tử Phenol:", opt: ["12", "13", "14", "15"], ans: 1},
+                    {q: "Phenol có làm đổi màu quỳ tím không?", opt: ["Hóa đỏ", "Hóa xanh", "Không đổi màu", "Mất màu"], ans: 2},
+                    {q: "Nhóm OH liên kết trực tiếp với vòng Benzen được gọi là:", opt: ["Alcohol thơm", "Phenol", "Ester", "Ete"], ans: 1}
+                ]
+            },
+            'hcho': { 
+                n:'Methanal', f:'HCHO', s:'H-CHO', req:{C:1,H:2,O:1}, 
+                guide: "Lấy 1 C, 2 H, 1 O. Nối C với O bằng liên kết ĐÔI. Gắn 2 H vào C.",
+                sk_guide: "Vẽ nhóm chức CHO (thường ghi rõ HCHO hoặc O=CH-H).",
+                quiz: [
+                    {q: "Tên thông thường của HCHO là:", opt: ["Fomon", "Andehit fomic", "Cả A và B", "Acetone"], ans: 2},
+                    {q: "Số liên kết sigma trong HCHO:", opt: ["1", "2", "3", "4"], ans: 2},
+                    {q: "Số liên kết pi trong HCHO:", opt: ["0", "1", "2", "3"], ans: 1},
+                    {q: "Phản ứng tráng gương của 1 mol HCHO tạo ra bao nhiêu mol Ag?", opt: ["1", "2", "3", "4"], ans: 3},
+                    {q: "Trạng thái lai hóa của C trong HCHO:", opt: ["sp", "sp²", "sp³", "Không lai hóa"], ans: 1}
+                ]
+            },
+            'ch3cho': { 
+                n:'Ethanal', f:'CH₃CHO', s:'CH₃-CHO', req:{C:2,H:4,O:1}, 
+                guide: "Lấy 2 C, 4 H, 1 O. Tạo nhóm -CHO ở cuối mạch (C nối đôi O và nối đơn H). C còn lại là nhóm CH3.",
+                sk_guide: "Vẽ một gạch nối, cuối gạch là nhóm CHO.",
+                quiz: [
+                    {q: "Tên gọi khác của Ethanal:", opt: ["Andehit axetic", "Andehit fomic", "Axeton", "Metanol"], ans: 0},
+                    {q: "Số liên kết sigma trong CH₃CHO:", opt: ["4", "5", "6", "7"], ans: 2},
+                    {q: "Nhóm chức của andehit là:", opt: ["-COOH", "-OH", "-CHO", "-COO-"], ans: 2},
+                    {q: "Phản ứng tráng gương của 1 mol CH₃CHO tạo ra bao nhiêu mol Ag?", opt: ["1", "2", "4", "6"], ans: 1},
+                    {q: "Oxi hóa Ethanal thu được:", opt: ["Ethanol", "Acid ethanoic", "Ethene", "CO2"], ans: 1}
+                ]
+            },
+            'hcooh': { 
+                n:'Methanoic Acid', f:'HCOOH', s:'H-COOH', req:{C:1,H:2,O:2}, 
+                guide: "Lấy 1 C, 2 H, 2 O. Một O nối đôi với C. O còn lại nối đơn với C và gắn với H (nhóm -COOH).",
+                sk_guide: "Vẽ nhóm chức COOH (thường ghi rõ HCOOH).",
+                quiz: [
+                    {q: "Tên thông thường của HCOOH là:", opt: ["Axit axetic", "Axit fomic", "Axit propionic", "Giấm ăn"], ans: 1},
+                    {q: "Axit fomic có trong nọc của loài nào?", opt: ["Ong", "Kiến", "Cả A và B", "Rắn"], ans: 2},
+                    {q: "Số liên kết pi trong phân tử HCOOH:", opt: ["0", "1", "2", "3"], ans: 1},
+                    {q: "HCOOH có tham gia phản ứng tráng bạc không?", opt: ["Có", "Không", "Tùy điều kiện", "Chỉ với Cu(OH)2"], ans: 0},
+                    {q: "Số liên kết sigma trong HCOOH:", opt: ["3", "4", "5", "6"], ans: 1, expl: "1 C-H + 1 C=O(sigma) + 1 C-O + 1 O-H = 4 sigma."}
+                ]
+            },
+            'ch3cooh': { 
+                n:'Ethanoic Acid', f:'CH₃COOH', s:'CH₃-COOH', req:{C:2,H:4,O:2}, 
+                guide: "Lấy 2 C, 4 H, 2 O. Tạo nhóm -COOH ở một C. C còn lại là nhóm CH3.",
+                sk_guide: "Vẽ đường gấp khúc. Đỉnh cuối gắn nhóm OOH hoặc vẽ rõ -COOH.",
+                quiz: [
+                    {q: "Dung dịch CH₃COOH 2-5% được gọi là:", opt: ["Cồn", "Giấm ăn", "Nước vôi", "Formalin"], ans: 1},
+                    {q: "Công thức tổng quát của axit cacboxylic no, đơn chức, mạch hở:", opt: ["CnH2nO2", "CnH2n+2O", "CnH2n-2O2", "CnH2nO"], ans: 0},
+                    {q: "Số liên kết sigma trong CH₃COOH:", opt: ["6", "7", "8", "9"], ans: 1},
+                    {q: "CH₃COOH làm quỳ tím chuyển màu gì?", opt: ["Xanh", "Đỏ", "Tím", "Không màu"], ans: 1},
+                    {q: "Phản ứng giữa axit và ancol gọi là phản ứng:", opt: ["Xà phòng hóa", "Este hóa", "Trùng hợp", "Thủy phân"], ans: 1}
+                ]
+            },
+            'c3h6o2': { 
+                n:'Methyl Acetate', f:'C₃H₆O₂', s:'CH₃COO-CH₃', req:{C:3,H:6,O:2}, 
+                guide: "Lấy 3 C, 6 H, 2 O. Tạo nhóm chức este -COO- ở giữa. Một bên là CH3, bên kia cũng là CH3.",
+                sk_guide: "Vẽ nhóm chức este COO ở giữa mạch.",
+                quiz: [
+                    {q: "Methyl Acetate là hợp chất thuộc loại:", opt: ["Axit", "Este", "Ancol", "Andehit"], ans: 1},
+                    {q: "Mùi đặc trưng của các este thường là:", opt: ["Hắc", "Thơm hoa quả", "Khai", "Tanh"], ans: 1},
+                    {q: "Số liên kết pi trong phân tử Methyl Acetate:", opt: ["0", "1", "2", "3"], ans: 1},
+                    {q: "Phản ứng thủy phân este trong môi trường kiềm gọi là:", opt: ["Este hóa", "Xà phòng hóa", "Trùng ngưng", "Hydrat hóa"], ans: 1},
+                    {q: "Số đồng phân este ứng với công thức C3H6O2:", opt: ["1", "2", "3", "4"], ans: 1}
+                ]
+            },
+            'c4h8o2': { 
+                n:'Ethyl Acetate', f:'C₄H₈O₂', s:'CH₃COO-C₂H₅', req:{C:4,H:8,O:2}, 
+                guide: "Lấy 4 C, 8 H, 2 O. Cấu trúc là CH3-COO-CH2-CH3. Chú ý nhóm chức este nối 2 gốc hydrocarbon.",
+                sk_guide: "Vẽ mạch C, chèn nhóm COO vào vị trí thích hợp.",
+                quiz: [
+                    {q: "Tên gọi của este CH₃COOC₂H₅ là:", opt: ["Metyl axetat", "Etyl axetat", "Propyl axetat", "Etyl fomat"], ans: 1},
+                    {q: "Tổng số nguyên tử trong phân tử Ethyl Acetate:", opt: ["12", "13", "14", "15"], ans: 2},
+                    {q: "Số liên kết sigma trong C₄H₈O₂ (đơn chức):", opt: ["11", "12", "13", "14"], ans: 2},
+                    {q: "Ethyl acetate thường dùng làm:", opt: ["Dung môi", "Thực phẩm", "Thuốc nổ", "Phân bón"], ans: 0},
+                    {q: "Sản phẩm thủy phân Ethyl acetate trong NaOH là:", opt: ["CH3COOH + C2H5OH", "CH3COONa + C2H5OH", "HCOONa + C3H7OH", "CH3OH + C2H5COOH"], ans: 1}
+                ]
+            },
+            'ch5n': { 
+                n:'Methylamine', f:'CH₅N', s:'CH₃-NH₂', req:{C:1,H:5,N:1}, 
+                guide: "Lấy 1 C, 1 N (xanh dương), 5 H. Nối C với N. C gắn 3 H, N gắn 2 H.",
+                sk_guide: "Vẽ một gạch nối, cuối là nhóm NH2.",
+                quiz: [
+                    {q: "Methylamine là chất ở trạng thái nào điều kiện thường?", opt: ["Rắn", "Lỏng", "Khí", "Plasma"], ans: 2},
+                    {q: "Dung dịch Methylamine làm quỳ tím hóa:", opt: ["Đỏ", "Xanh", "Không đổi", "Mất màu"], ans: 1},
+                    {q: "Bậc của amin Methylamine là:", opt: ["1", "2", "3", "4"], ans: 0},
+                    {q: "Số liên kết sigma trong phân tử CH5N:", opt: ["4", "5", "6", "7"], ans: 2},
+                    {q: "Mùi đặc trưng của các amin khí là:", opt: ["Thơm", "Hắc", "Khai", "Tanh"], ans: 2}
+                ]
+            },
+            'c2h7n': { 
+                n:'Ethylamine', f:'C₂H₇N', s:'C₂H₅-NH₂', req:{C:2,H:7,N:1}, 
+                guide: "Lấy 2 C, 1 N, 7 H. Tạo mạch C-C-N. Bổ sung H cho đủ hóa trị.",
+                sk_guide: "Vẽ đường gấp khúc, cuối mạch gắn nhóm NH2.",
+                quiz: [
+                    {q: "Công thức của Ethylamine là:", opt: ["CH3NH2", "C2H5NH2", "C3H7NH2", "C6H5NH2"], ans: 1},
+                    {q: "Ethylamine tác dụng với HCl tạo thành:", opt: ["Muối", "Base", "Acid", "Ancol"], ans: 0},
+                    {q: "Số liên kết sigma trong C2H7N:", opt: ["8", "9", "10", "11"], ans: 1},
+                    {q: "Bậc của amin Ethylamine:", opt: ["1", "2", "3", "4"], ans: 0},
+                    {q: "So sánh tính bazơ: C2H5NH2 ... NH3", opt: ["Mạnh hơn", "Yếu hơn", "Bằng nhau", "Không so sánh được"], ans: 0}
+                ]
+            },
+            'c4h11n': { 
+                n:'Diethylamine', f:'C₄H₁₁N', s:'(C₂H₅)₂NH', req:{C:4,H:11,N:1}, 
+                guide: "Lấy 4 C, 1 N, 11 H. N ở giữa, hai bên là 2 nhóm Ethyl (C2H5). N còn gắn 1 H.",
+                sk_guide: "Vẽ chữ V với đáy là NH, hai nhánh là ethyl.",
+                quiz: [
+                    {q: "Diethylamine là amin bậc mấy?", opt: ["1", "2", "3", "4"], ans: 1},
+                    {q: "Số nguyên tử H trong phân tử:", opt: ["9", "10", "11", "12"], ans: 2},
+                    {q: "Tính bazơ của amin bậc 2 mạch hở thường ... bậc 1 tương ứng.", opt: ["Yếu hơn", "Mạnh hơn", "Bằng", "Khác"], ans: 1},
+                    {q: "Công thức tổng quát amin no, đơn chức, mạch hở:", opt: ["CnH2n+1N", "CnH2n+3N", "CnH2nN", "CnH2n-1N"], ans: 1},
+                    {q: "Số liên kết sigma C-C trong Diethylamine:", opt: ["1", "2", "3", "4"], ans: 1}
+                ]
+            },
+            'c3h9n': { 
+                n:'Trimethylamine', f:'C₃H₉N', s:'(CH₃)₃N', req:{C:3,H:9,N:1}, 
+                guide: "Lấy 3 C, 1 N, 9 H. N ở trung tâm, nối với 3 nhóm Methyl (CH3) xung quanh.",
+                sk_guide: "Vẽ 3 gạch xuất phát từ chữ N trung tâm.",
+                quiz: [
+                    {q: "Bậc của amin Trimethylamine:", opt: ["1", "2", "3", "4"], ans: 2},
+                    {q: "Trạng thái lai hóa của N trong amin:", opt: ["sp", "sp²", "sp³", "dsp²"], ans: 2},
+                    {q: "Hình học phân tử quanh N:", opt: ["Tam giác phẳng", "Tháp tam giác", "Tứ diện đều", "Đường thẳng"], ans: 1},
+                    {q: "Số liên kết sigma trong phân tử:", opt: ["10", "11", "12", "13"], ans: 2},
+                    {q: "Có bao nhiêu nhóm Methyl liên kết với N?", opt: ["1", "2", "3", "4"], ans: 2}
+                ]
+            },
+            'c6h7n': { 
+                n:'Aniline', f:'C₆H₇N', s:'C₆H₅-NH₂', req:{C:6,H:7,N:1}, 
+                guide: "Tạo vòng Benzen. Thay một H bằng nhóm Amino (-NH2).",
+                sk_guide: "Vẽ vòng benzen gắn nhóm NH2.",
+                quiz: [
+                    {q: "Aniline có tính bazơ:", opt: ["Mạnh", "Yếu", "Rất mạnh", "Trung bình"], ans: 1},
+                    {q: "Aniline có làm xanh quỳ tím không?", opt: ["Có", "Không", "Làm đỏ", "Mất màu"], ans: 1},
+                    {q: "Phản ứng nhận biết Aniline:", opt: ["Tác dụng với nước Brom", "Tác dụng với HCl", "Tráng gương", "Đốt cháy"], ans: 0},
+                    {q: "Hiện tượng phản ứng với nước Brom:", opt: ["Kết tủa vàng", "Kết tủa trắng", "Khí bay ra", "Dung dịch xanh"], ans: 1},
+                    {q: "Số liên kết pi trong phân tử Aniline:", opt: ["3", "4", "5", "6"], ans: 0}
+                ]
+            },
+            'c2h5no2': { 
+                n:'Glycine', f:'C₂H₅NO₂', s:'H₂N-CH₂-COOH', req:{C:2,H:5,N:1,O:2}, 
+                guide: "Amino axit đơn giản nhất. C trung tâm gắn với: 1 nhóm -NH2, 1 nhóm -COOH và 2 H.",
+                sk_guide: "Vẽ mạch chính 2C, một đầu là NH2, một đầu là COOH.",
+                quiz: [
+                    {q: "Tên gọi khác của Glycine:", opt: ["Axit aminoaxetic", "Alanin", "Valin", "Lysin"], ans: 0},
+                    {q: "Glycine là chất rắn, dạng tinh thể, vị:", opt: ["Chua", "Ngọt", "Mặn", "Đắng"], ans: 1},
+                    {q: "Glycine có tính chất:", opt: ["Axit", "Bazơ", "Lưỡng tính", "Trung tính"], ans: 2},
+                    {q: "Khối lượng phân tử của Glycine:", opt: ["75", "89", "117", "146"], ans: 0},
+                    {q: "Glycine có làm đổi màu quỳ tím không?", opt: ["Hóa đỏ", "Hóa xanh", "Không đổi màu", "Mất màu"], ans: 2}
+                ]
+            },
+            'c3h7no2': { 
+                n:'Alanine', f:'C₃H₇NO₂', s:'CH₃-CH(NH₂)-COOH', req:{C:3,H:7,N:1,O:2}, 
+                guide: "Giống Glycine nhưng thay một H ở C trung tâm bằng nhóm Methyl (-CH3).",
+                sk_guide: "Vẽ mạch 3C, ở C số 2 (alpha) gắn nhóm NH2, C số 1 là COOH.",
+                quiz: [
+                    {q: "Alanine có mấy nguyên tử Carbon?", opt: ["2", "3", "4", "5"], ans: 1},
+                    {q: "Tên bán hệ thống của Alanine:", opt: ["Axit alpha-aminopropionic", "Axit beta-aminopropionic", "Axit aminoaxetic", "Axit glutamic"], ans: 0},
+                    {q: "Alanine có tính lưỡng tính không?", opt: ["Có", "Không", "Chỉ tính axit", "Chỉ tính bazơ"], ans: 0},
+                    {q: "Khối lượng phân tử của Alanine:", opt: ["75", "89", "117", "146"], ans: 1},
+                    {q: "Số liên kết sigma trong Alanine:", opt: ["10", "11", "12", "13"], ans: 2}
+                ]
+            },
+            'c5h11no2': { 
+                n:'Valine', f:'C₅H₁₁NO₂', s:'(CH₃)₂CH-CH(NH₂)-COOH', req:{C:5,H:11,N:1,O:2}, 
+                guide: "Cấu trúc amino axit với nhóm thế Isopropyl (chữ V ngược). Mạch chính: NH2-CH(R)-COOH.",
+                sk_guide: "Mạch chính, nhánh isopropyl ở vị trí alpha hoặc beta tùy danh pháp, nhưng Valine có nhánh isopropyl ở C alpha.",
+                quiz: [
+                    {q: "Valine có phân tử khối là:", opt: ["89", "117", "146", "75"], ans: 1},
+                    {q: "Số nguyên tử C trong Valine:", opt: ["4", "5", "6", "7"], ans: 1},
+                    {q: "Tên thay thế của Valine:", opt: ["Axit 2-amino-3-metylbutanoic", "Axit 2-aminopentanoic", "Axit aminoaxetic", "Axit glutamic"], ans: 0},
+                    {q: "Valine là một amino axit thiết yếu:", opt: ["Đúng", "Sai", "Chưa rõ", "Tùy cơ địa"], ans: 0},
+                    {q: "Số nhóm -NH2 và -COOH trong Valine:", opt: ["1-1", "1-2", "2-1", "2-2"], ans: 0}
+                ]
+            },
+            'c6h14n2o2': { 
+                n:'Lysine', f:'C₆H₁₄N₂O₂', s:'H₂N-(CH₂)₄-CH(NH₂)-COOH', req:{C:6,H:14,N:2,O:2}, 
+                guide: "Có 2 nhóm Amino (-NH2). Một nhóm ở vị trí alpha, một nhóm ở cuối mạch carbon dài 4C.",
+                sk_guide: "Mạch C dài, 2 nhóm NH2 ở hai vị trí khác nhau.",
+                quiz: [
+                    {q: "Lysine có bao nhiêu nhóm NH2?", opt: ["1", "2", "3", "4"], ans: 1},
+                    {q: "Lysine làm quỳ tím chuyển màu:", opt: ["Đỏ", "Xanh", "Tím", "Vàng"], ans: 1},
+                    {q: "Khối lượng phân tử của Lysine:", opt: ["117", "146", "147", "89"], ans: 1},
+                    {q: "Lysine có tính chất:", opt: ["Axit mạnh", "Bazơ mạnh", "Lưỡng tính", "Trung tính"], ans: 2},
+                    {q: "Số nguyên tử N trong Lysine:", opt: ["1", "2", "3", "4"], ans: 1}
+                ]
+            },
+            'c5h9no4': { 
+                n:'Glutamic Acid', f:'C₅H₉NO₄', s:'HOOC-CH₂-CH₂-CH(NH₂)-COOH', req:{C:5,H:9,N:1,O:4}, 
+                guide: "Có 2 nhóm Axit (-COOH). Một nhóm ở đầu, một nhóm ở cuối mạch. Nhóm Amino ở vị trí alpha.",
+                sk_guide: "Mạch 5C, 2 nhóm COOH ở 2 đầu, 1 nhóm NH2 ở vị trí alpha.",
+                quiz: [
+                    {q: "Axit glutamic có bao nhiêu nhóm COOH?", opt: ["1", "2", "3", "4"], ans: 1},
+                    {q: "Dung dịch Axit glutamic làm quỳ tím hóa:", opt: ["Xanh", "Đỏ", "Hồng", "Tím"], ans: 2},
+                    {q: "Muối mononatri của axit glutamic dùng làm:", opt: ["Bột ngọt (mì chính)", "Thuốc nổ", "Phân bón", "Xà phòng"], ans: 0},
+                    {q: "Khối lượng phân tử của Axit glutamic:", opt: ["146", "147", "117", "89"], ans: 1},
+                    {q: "Số nguyên tử Oxi trong phân tử:", opt: ["2", "3", "4", "5"], ans: 2}
+                ]
+            }
+        };
+
+        let curKey = 'ch4';
+        let atomId = 0;
+        let score = 0;
+        const ws = document.getElementById('workspace');
+        const bondSvg = document.getElementById('bond-layer');
+        let bonds = [];
+        let isDraw = false;
+        let isDrawingBond = false;
+        let startAtom = null;
+        let tempLine = null;
+
+        // --- MUSIC LOGIC ---
+        const bgAudio = document.getElementById('bgAudio');
+        const btnPlayMusic = document.getElementById('btnPlayMusic');
+
+        function handleMusicFile(input) {
+            const file = input.files[0];
+            if (file) {
+                bgAudio.src = URL.createObjectURL(file);
+                bgAudio.play();
+                btnPlayMusic.innerHTML = "⏸️ Tắt";
+                notify("🎵 Đang phát: " + file.name, true);
+            }
+        }
+
+        function toggleMusic() {
+            if (!bgAudio.src) { notify("⚠️ Hãy mở file nhạc trước!", false); return; }
+            if (bgAudio.paused) { bgAudio.play(); btnPlayMusic.innerHTML = "⏸️ Tắt"; } 
+            else { bgAudio.pause(); btnPlayMusic.innerHTML = "▶️ Bật"; }
+        }
+
+        function toggleProp(el) {
+            const isOpen = el.classList.contains('active');
+            document.querySelectorAll('.prop-box').forEach(b => { b.classList.remove('active'); });
+            if (!isOpen) { el.classList.add('active'); }
+        }
+
+        function getSkeletonSVG(key) {
+            const svgStart = '<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto;">';
+            const svgEnd = '</svg>';
+            const style = `<style>
+                .bond { stroke: #333; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+                .text { font-family: Arial, sans-serif; font-size: 24px; fill: #333; font-weight: bold; text-anchor: middle; dominant-baseline: middle;}
+                .sub { font-size: 16px; baseline-shift: sub; }
+            </style>`;
+
+            let content = '';
+            // Basic logic for SVG generation (Same as before but ensures coverage)
+            switch(key) {
+                case 'ch4': content = `<text x="100" y="75" class="text">CH<tspan class="sub">4</tspan></text>`; break;
+                case 'c2h6': content = `<line x1="50" y1="75" x2="150" y2="75" class="bond" />`; break;
+                case 'c3h8': content = `<polyline points="40,100 100,50 160,100" class="bond" />`; break;
+                case 'c2h4': content = `<line x1="50" y1="65" x2="150" y2="65" class="bond" /><line x1="50" y1="85" x2="150" y2="85" class="bond" />`; break;
+                case 'c3h6': content = `<line x1="40" y1="90" x2="100" y2="40" class="bond" /><line x1="48" y1="100" x2="98" y2="58" class="bond" /><line x1="100" y1="50" x2="160" y2="100" class="bond" />`; break;
+                case 'c2h2': content = `<line x1="50" y1="60" x2="150" y2="60" class="bond" /><line x1="50" y1="75" x2="150" y2="75" class="bond" /><line x1="50" y1="90" x2="150" y2="90" class="bond" />`; break;
+                case 'c3h4': content = `<line x1="40" y1="100" x2="100" y2="100" class="bond" /><line x1="40" y1="90" x2="100" y2="90" class="bond" /><line x1="40" y1="110" x2="100" y2="110" class="bond" /><line x1="100" y1="100" x2="160" y2="100" class="bond" />`; break;
+                case 'ch3cl': content = `<line x1="80" y1="75" x2="120" y2="75" class="bond" /><text x="140" y="75" class="text" style="text-anchor: start;">Cl</text>`; break;
+                case 'c2h5cl': content = `<polyline points="40,100 100,50 130,75" class="bond" /><text x="145" y="85" class="text" style="text-anchor: start;">Cl</text>`; break;
+                case 'c6h6': content = `<polygon points="100,20 143,45 143,95 100,120 57,95 57,45" class="bond" /><circle cx="100" cy="70" r="25" class="bond" style="stroke-width:2;" />`; break;
+                case 'c7h8': content = `<polygon points="100,40 135,60 135,100 100,120 65,100 65,60" class="bond" /><circle cx="100" cy="80" r="20" class="bond" style="stroke-width:2;" /><line x1="100" y1="40" x2="100" y2="10" class="bond" />`; break;
+                case 'c8h8': content = `<polygon points="80,50 108,66 108,98 80,114 52,98 52,66" class="bond" /><circle cx="80" cy="82" r="16" class="bond" style="stroke-width:2;" /><line x1="108" y1="66" x2="140" y2="48" class="bond" /><line x1="140" y1="48" x2="170" y2="65" class="bond" /><line x1="144" y1="42" x2="174" y2="59" class="bond" />`; break;
+                case 'ch3oh': content = `<line x1="80" y1="75" x2="110" y2="75" class="bond" /><text x="130" y="78" class="text" style="text-anchor: start;">OH</text>`; break;
+                case 'c2h5oh': content = `<polyline points="40,100 90,50 120,80" class="bond" /><text x="130" y="95" class="text" style="text-anchor: start;">OH</text>`; break;
+                case 'c6h5oh': content = `<polygon points="100,40 135,60 135,100 100,120 65,100 65,60" class="bond" /><circle cx="100" cy="80" r="20" class="bond" style="stroke-width:2;" /><line x1="100" y1="40" x2="100" y2="15" class="bond" /><text x="100" y="5" class="text" style="font-size: 20px;">OH</text>`; break;
+                case 'hcho': content = `<line x1="80" y1="75" x2="110" y2="55" class="bond" /><line x1="80" y1="75" x2="110" y2="95" class="bond" /><line x1="77" y1="70" x2="107" y2="50" class="bond" /><text x="125" y="55" class="text" style="text-anchor: start;">O</text>`; break;
+                case 'ch3cho': content = `<line x1="40" y1="90" x2="90" y2="50" class="bond" /><line x1="90" y1="50" x2="120" y2="65" class="bond" /><line x1="90" y1="50" x2="118" y2="30" class="bond" /><line x1="94" y1="48" x2="122" y2="28" class="bond" /><text x="130" y="30" class="text" style="text-anchor: start;">O</text>`; break;
+                case 'hcooh': content = `<line x1="80" y1="80" x2="110" y2="60" class="bond" /><line x1="77" y1="75" x2="107" y2="55" class="bond" /><text x="120" y="55" class="text" style="text-anchor: start;">O</text><line x1="80" y1="80" x2="110" y2="100" class="bond" /><text x="120" y="110" class="text" style="text-anchor: start;">OH</text>`; break;
+                case 'ch3cooh': content = `<line x1="40" y1="90" x2="90" y2="50" class="bond" /><line x1="90" y1="50" x2="115" y2="30" class="bond" /><line x1="94" y1="55" x2="119" y2="35" class="bond" /><text x="125" y="35" class="text" style="text-anchor: start;">O</text><line x1="90" y1="50" x2="115" y2="80" class="bond" /><text x="125" y="90" class="text" style="text-anchor: start;">OH</text>`; break;
+                case 'c3h6o2': content = `<polyline points="20,100 60,60 90,80 130,50" class="bond" /><line x1="60" y1="60" x2="75" y2="35" class="bond" /><line x1="56" y1="58" x2="71" y2="33" class="bond" /><text x="75" y="30" class="text" style="text-anchor: start;">O</text><text x="90" y="80" class="text" style="font-size: 20px; fill:#333; background:white;">O</text>`; break;
+                default: content = `<text x="100" y="75" class="text">${key.toUpperCase()}</text>`;
+            }
+            return svgStart + style + content + svgEnd;
+        }
+
+        // --- QUIZ RENDERING LOGIC ---
+        function renderQuiz() {
+            const quizData = db[curKey].quiz || [];
+            const container = document.getElementById('quizContent');
+            container.innerHTML = '';
+
+            if (quizData.length === 0) {
+                container.innerHTML = "<div>Chưa có dữ liệu trắc nghiệm cho chất này.</div>";
+                return;
+            }
+
+            quizData.forEach((q, idx) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'quiz-container';
+                
+                const qTitle = document.createElement('div');
+                qTitle.className = 'quiz-question';
+                qTitle.innerHTML = `Câu ${idx+1}: ${q.q}`;
+                qDiv.appendChild(qTitle);
+
+                const optsDiv = document.createElement('div');
+                optsDiv.className = 'quiz-options';
+
+                q.opt.forEach((optText, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'quiz-btn';
+                    btn.innerText = ["A", "B", "C", "D"][i] + ". " + optText;
+                    btn.onclick = () => checkQuiz(btn, q, i, optsDiv);
+                    optsDiv.appendChild(btn);
+                });
+                qDiv.appendChild(optsDiv);
+
+                const feedbackDiv = document.createElement('div');
+                feedbackDiv.className = 'quiz-feedback';
+                feedbackDiv.id = `feedback-${idx}`;
+                qDiv.appendChild(feedbackDiv);
+
+                container.appendChild(qDiv);
+                if(idx < quizData.length -1) container.appendChild(document.createElement('hr'));
+            });
+        }
+
+        function checkQuiz(btn, question, chosenIdx, container) {
+            // Disable all buttons in this question
+            const allBtns = container.querySelectorAll('.quiz-btn');
+            allBtns.forEach(b => b.disabled = true);
+
+            const feedback = container.nextElementSibling;
+
+            if (chosenIdx === question.ans) {
+                btn.classList.add('correct');
+                feedback.innerHTML = `<span style="color:#2e7d32">✅ Chính xác! +20 Kim cương. ${question.expl ? '<br>'+question.expl : ''}</span>`;
+                addDiamonds(20);
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+            } else {
+                btn.classList.add('wrong');
+                // Highlight correct answer
+                allBtns[question.ans].classList.add('correct');
+                feedback.innerHTML = `<span style="color:#c62828">❌ Sai rồi. Đáp án đúng là: ${["A","B","C","D"][question.ans]}.</span>`;
+            }
+        }
+
+        function addDiamonds(amount) {
+            diamonds += amount;
+            diamondEl.innerText = diamonds;
+            diamondEl.parentElement.style.transform = "scale(1.2)";
+            setTimeout(() => diamondEl.parentElement.style.transform = "scale(1)", 200);
+        }
+
+        function changeTask() {
+            const sel = document.getElementById('compoundSelect');
+            if (!sel) return; 
+            curKey = sel.value;
+            const d = db[curKey];
+            
+            document.getElementById('taskFormula').innerText = d.f;
+            document.getElementById('propStruct').innerText = d.s;
+            document.getElementById('propGuide').innerText = d.guide;
+            
+            // Hide Reference Skeleton when changing tasks and ensure the main view is hidden initially
+            // REMOVED referenceSkeleton because it was removed from DOM in previous step
+            const skelView = document.getElementById('main-skeleton-view');
+            if (skelView) {
+                skelView.style.display = 'none';
+            }
+
+            // Render Skeletal Guide in the right panel
+            document.getElementById('skeletalGuide').innerText = "💡 Nguyên tắc vẽ: " + (d.sk_guide || "Đang cập nhật...");
+
+            // Render Quiz
+            renderQuiz();
+
+            resetBoard();
+        }
+
+        function toggleDraw() {
+            isDraw = !isDraw;
+            const btn = document.getElementById('btnDraw');
+            const ws = document.getElementById('workspace');
+            if(isDraw) { 
+                btn.classList.add('active'); ws.classList.add('drawing');
+                notify("🖊️ Chế độ vẽ: Kéo thả giữa 2 nguyên tử để nối", true); 
+            } else { 
+                btn.classList.remove('active'); ws.classList.remove('drawing');
+            }
+        }
+        
+        function notify(msg, ok) {
+            const n = document.getElementById('notification'); n.innerText = msg;
+            n.style.background = ok?'#43a047':'#c62828'; n.style.display='block';
+            setTimeout(()=>n.style.display='none',3000);
+        }
+
+        function dragStart(e,t) { e.dataTransfer.setData('type',t); }
+        ws.addEventListener('dragover',e=>e.preventDefault());
+        ws.addEventListener('drop',e=>{
+            e.preventDefault(); const t=e.dataTransfer.getData('type');
+            if(t) {
+                const rect = ws.getBoundingClientRect();
+                const size = (t === 'H') ? 28 : 40; 
+                let x = e.clientX - rect.left - (size/2); 
+                let y = e.clientY - rect.top - (size/2);
+                createAtom(t, x, y);
+            }
+        });
+
+        function getAtomCenter(el) {
+            const r = el.getBoundingClientRect();
+            return { x: parseFloat(el.style.left) + el.offsetWidth/2, y: parseFloat(el.style.top) + el.offsetHeight/2 };
+        }
+
+        function createAtom(t,x,y) {
+            // Hide skeleton view if drawing starts
+            const skelView = document.getElementById('main-skeleton-view');
+            if (skelView) {
+                skelView.style.display = 'none';
+            }
+            
+            const d = document.createElement('div');
+            d.className = `atom atom-clone ${t.toLowerCase()}-atom`;
+            d.innerText = t; d.dataset.type = t; d.id = 'a'+(atomId++);
+            d.style.left = x+'px'; d.style.top = y+'px';
+            d.onmousedown = e => {
+                e.stopPropagation(); if (e.button !== 0) return;
+                if (isDraw) {
+                    isDrawingBond = true; startAtom = d; const c = getAtomCenter(d);
+                    tempLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+                    tempLine.setAttribute('x1', c.x); tempLine.setAttribute('y1', c.y); tempLine.setAttribute('x2', c.x); tempLine.setAttribute('y2', c.y);
+                    tempLine.setAttribute('stroke', '#555'); tempLine.setAttribute('stroke-width', '3'); tempLine.setAttribute('stroke-dasharray', '5,5');
+                    bondSvg.appendChild(tempLine);
+                    document.addEventListener('mousemove', onDrawMove); document.addEventListener('mouseup', onDrawEnd);
+                } else {
+                    e.preventDefault(); const rect = ws.getBoundingClientRect();
+                    const sx = e.clientX - d.getBoundingClientRect().left; const sy = e.clientY - d.getBoundingClientRect().top;
+                    function mv(ev) {
+                        let l = ev.clientX - rect.left - sx; let top = ev.clientY - rect.top - sy;
+                        l = Math.max(0, Math.min(l, rect.width - d.offsetWidth)); top = Math.max(0, Math.min(top, rect.height - d.offsetHeight));
+                        d.style.left=l+'px'; d.style.top=top+'px'; renderBonds();
+                    }
+                    function mu() { document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',mu); resolveCollisions(d); renderBonds(); }
+                    document.addEventListener('mousemove',mv); document.addEventListener('mouseup',mu);
+                }
+            };
+            d.ondblclick = () => { bonds=bonds.filter(b=>b.s!==d.id && b.e!==d.id); d.remove(); renderBonds(); };
+            ws.appendChild(d); setTimeout(()=>resolveCollisions(d), 10);
+        }
+
+        function resolveCollisions(currentAtom) {
+            const atoms = document.querySelectorAll('.atom-clone'); if(atoms.length < 2) return;
+            const rect = ws.getBoundingClientRect(); const c1 = getAtomCenter(currentAtom); const r1 = currentAtom.offsetWidth / 2;
+            atoms.forEach(other => {
+                if(other === currentAtom) return;
+                const c2 = getAtomCenter(other); const r2 = other.offsetWidth / 2;
+                const dx = c1.x - c2.x; const dy = c1.y - c2.y; const dist = Math.sqrt(dx*dx + dy*dy); const minDist = r1 + r2 + 2;
+                if (dist < minDist) {
+                    let nx = dx / dist; let ny = dy / dist; if (dist === 0) { nx = 1; ny = 0; }
+                    const pushDist = minDist - dist;
+                    let newLeft = parseFloat(currentAtom.style.left) + nx * pushDist; let newTop = parseFloat(currentAtom.style.top) + ny * pushDist;
+                    newLeft = Math.max(0, Math.min(newLeft, rect.width - currentAtom.offsetWidth)); newTop = Math.max(0, Math.min(newTop, rect.height - currentAtom.offsetHeight));
+                    currentAtom.style.left = newLeft + 'px'; currentAtom.style.top = newTop + 'px';
+                }
+            });
+        }
+
+        function onDrawMove(e) {
+            if (!isDrawingBond || !tempLine) return;
+            const rect = ws.getBoundingClientRect();
+            tempLine.setAttribute('x2', e.clientX - rect.left); tempLine.setAttribute('y2', e.clientY - rect.top);
+        }
+
+        function onDrawEnd(e) {
+            const rect = ws.getBoundingClientRect(); const mx = e.clientX - rect.left; const my = e.clientY - rect.top;
+            let endAtom = null;
+            document.querySelectorAll('.atom-clone').forEach(a => {
+                const ax = parseFloat(a.style.left); const ay = parseFloat(a.style.top);
+                if (mx >= ax && mx <= ax+a.offsetWidth && my >= ay && my <= ay+a.offsetHeight) endAtom = a;
+            });
+            if (endAtom && endAtom !== startAtom && isDrawingBond) addBond(startAtom.id, endAtom.id);
+            if (tempLine) tempLine.remove(); tempLine = null; isDrawingBond = false; startAtom = null;
+            document.removeEventListener('mousemove', onDrawMove); document.removeEventListener('mouseup', onDrawEnd);
+        }
+
+        function addBond(id1,id2) {
+            const ex = bonds.find(b=>(b.s===id1 && b.e===id2)||(b.s===id2 && b.e===id1));
+            if(ex) { ex.t++; if(ex.t>3) bonds=bonds.filter(b=>b!==ex); }
+            else bonds.push({s:id1,e:id2,t:1});
+            renderBonds();
+        }
+
+        function renderBonds() {
+            const temp = tempLine ? tempLine.cloneNode(true) : null; bondSvg.innerHTML = ''; if(temp) bondSvg.appendChild(temp);
+            bonds.forEach(b => {
+                const e1 = document.getElementById(b.s), e2 = document.getElementById(b.e); if(!e1||!e2) return;
+                const c1 = getAtomCenter(e1); const c2 = getAtomCenter(e2);
+                if(b.t===1) drawLine(c1.x, c1.y, c2.x, c2.y);
+                else if(b.t===2) drawMulti(c1.x, c1.y, c2.x, c2.y, 4);
+                else drawMulti(c1.x, c1.y, c2.x, c2.y, 5, true);
+            });
+        }
+
+        function drawLine(x1,y1,x2,y2) {
+            const l = document.createElementNS('http://www.w3.org/2000/svg','line');
+            l.setAttribute('x1',x1); l.setAttribute('y1',y1); l.setAttribute('x2',x2); l.setAttribute('y2',y2);
+            l.setAttribute('stroke','#444'); l.setAttribute('stroke-width',3); bondSvg.appendChild(l);
+        }
+        function drawMulti(x1,y1,x2,y2,off,trip=false) {
+            const dx=x2-x1, dy=y2-y1, len=Math.sqrt(dx*dx+dy*dy); const nx=-dy/len*off, ny=dx/len*off;
+            drawLine(x1+nx,y1+ny,x2+nx,y2+ny); drawLine(x1-nx,y1-ny,x2-nx,y2-ny);
+            if(trip) drawLine(x1,y1,x2,y2);
+        }
+        function resetBoard() { 
+            document.querySelectorAll('.atom-clone').forEach(e=>e.remove()); bonds=[]; renderBonds(); 
+            // Also clear the skeleton view if it's open
+            const skelView = document.getElementById('main-skeleton-view');
+            if (skelView) {
+                skelView.style.display = 'none';
+            }
+        }
+        
+        function createSkeleton() {
+            resetBoard();
+            
+            // Show Main Workspace Skeleton View instead of creating atoms
+            const mainView = document.getElementById('main-skeleton-view');
+            if (mainView) {
+                mainView.innerHTML = getSkeletonSVG(curKey);
+                mainView.style.display = 'flex';
+                notify("⬡ Đã hiển thị khung phân tử mẫu", true);
+            }
+        }
+
+        function checkResult() {
+            // Special handling if in skeleton view mode - can't check
+            const skelView = document.getElementById('main-skeleton-view');
+            if (skelView && skelView.style.display === 'flex') {
+                notify("⚠️ Đây là chế độ xem mẫu. Hãy tự lắp ráp để kiểm tra!", false);
+                return;
+            }
+
+            const req = db[curKey].req; const atoms = document.querySelectorAll('.atom-clone');
+            let cnt = {C:0,H:0,O:0,N:0,Cl:0}; atoms.forEach(a => cnt[a.dataset.type]++);
+            let err = []; for(let e in req) if(cnt[e]!==req[e]) err.push(`Sai ${e}`); for(let e in cnt) if(!req[e] && cnt[e]>0) err.push(`Thừa ${e}`);
+            if(err.length==0) { 
+                notify("🔍 Đang quét cấu trúc...", true); document.getElementById('laser-line').style.display = 'block'; document.getElementById('laser-line').style.animation = 'scanMove 2.5s linear infinite';
+                setTimeout(() => {
+                    document.getElementById('laser-line').style.display = 'none'; document.getElementById('success-overlay').style.display = 'flex';
+                    setTimeout(() => { document.getElementById('success-overlay').style.display = 'none'; open3D(); }, 1800);
+                }, 3000);
+            } else notify("⚠️ "+err.join(', '),false);
+        }
+
+        function nextLesson() {
+            closeModal(); const sel = document.getElementById('compoundSelect');
+            if (sel.selectedIndex < sel.options.length - 1) { sel.selectedIndex++; changeTask(); notify("🚀 Đã chuyển sang chất tiếp theo!", true); } 
+            else notify("🏆 Chúc mừng! Bạn đã hoàn thành tất cả bài học!", true);
+        }
+
+        // --- 3D Logic ---
+        let scene, camera, renderer, moleculeGroup, animId, isRot = true; let currentSDFData = null;
+        function open3D() { document.getElementById('modal3d').style.display = 'flex'; document.getElementById('modalTitle').innerText = "Mô hình 3D: " + db[curKey].n; init3D(); const map = {'ethane':'ethane','ethene':'ethene','ethyne':'ethyne','benzene':'benzene','phenol':'phenol'}; fetchMolecule(map[db[curKey].n.toLowerCase()]||db[curKey].n); }
+        function closeModal() { document.getElementById('modal3d').style.display='none'; cancelAnimationFrame(animId); }
+        function init3D() {
+            const box = document.getElementById('canvas3d'); box.innerHTML = '<div style="color:white;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2rem;">Đang tải...</div>';
+            scene = new THREE.Scene(); scene.background = new THREE.Color(0x111111);
+            camera = new THREE.PerspectiveCamera(45, box.clientWidth/box.clientHeight, 0.1, 100); camera.position.set(0, 0, 8); 
+            renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setSize(box.clientWidth, box.clientHeight); box.appendChild(renderer.domElement);
+            const amb = new THREE.AmbientLight(0xffffff, 0.7); scene.add(amb);
+            const dir = new THREE.DirectionalLight(0xffffff, 0.8); dir.position.set(5,10,7); scene.add(dir);
+            moleculeGroup = new THREE.Group(); scene.add(moleculeGroup);
+            const c=renderer.domElement; let isDrag=false, prev={x:0,y:0};
+            c.onmousedown=e=>{isDrag=true; prev={x:e.offsetX,y:e.offsetY}}; c.onmouseup=()=>isDrag=false;
+            c.onmousemove=e=>{ if(!isDrag) return; moleculeGroup.rotation.y += (e.offsetX-prev.x)*0.01; moleculeGroup.rotation.x += (e.offsetY-prev.y)*0.01; prev={x:e.offsetX,y:e.offsetY}; };
+            animate();
+        }
+        function animate() { animId = requestAnimationFrame(animate); if(isRot && moleculeGroup) { moleculeGroup.rotation.y += 0.005; moleculeGroup.rotation.x += 0.002; } renderer.render(scene, camera); }
+        function toggleRotate() { isRot=!isRot; document.getElementById('btnRotate').innerText=isRot?"⏸️ Dừng xoay":"▶️ Tiếp tục"; }
+        function fetchMolecule(name) {
+            fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${name}/SDF?record_type=3d`)
+                .then(r=>r.ok?r.text():Promise.reject()).then(sdf=>{ document.getElementById('canvas3d').innerHTML=''; document.getElementById('canvas3d').appendChild(renderer.domElement); currentSDFData = parseSDF(sdf); renderMolecule('ballStick'); })
+                .catch(()=>{ document.getElementById('canvas3d').innerHTML='<div style="color:white;padding:20px;font-size:1.5rem">Lỗi tải dữ liệu</div>'; });
+        }
+        function parseSDF(sdf) {
+            const lines = sdf.split('\n'); const nAtom = parseInt(lines[3].substr(0,3).trim()); const nBond = parseInt(lines[3].substr(3,3).trim());
+            const atoms=[], bonds=[];
+            for(let i=0; i<nAtom; i++) { const l=lines[4+i]; atoms.push({ x:parseFloat(l.substr(0,10)), y:parseFloat(l.substr(10,10)), z:parseFloat(l.substr(20,10)), s:l.substr(31,3).trim() }); }
+            for(let i=0; i<nBond; i++) { const l=lines[4+nAtom+i]; bonds.push({ f:parseInt(l.substr(0,3))-1, t:parseInt(l.substr(3,3))-1, type:parseInt(l.substr(6,3)) }); }
+            return {atoms,bonds};
+        }
+        function renderMolecule(mode) {
+            if(!currentSDFData) return; while(moleculeGroup.children.length>0) moleculeGroup.remove(moleculeGroup.children[0]);
+            const {atoms,bonds} = currentSDFData; const scale = 0.9;
+            atoms.forEach(a => {
+                const col = {C:0x333333, H:0xffffff, O:0xf44336, N:0x1976d2, Cl:0x4caf50}[a.s]||0xff00ff;
+                const r = (a.s=='H'?1.1:1.6) * (mode=='spaceFill'?0.5:0.25) * scale;
+                const m = new THREE.Mesh(new THREE.SphereGeometry(r,32,32), new THREE.MeshPhongMaterial({color:col, shininess:100}));
+                m.position.set(a.x*scale, a.y*scale, a.z*scale); moleculeGroup.add(m);
+            });
+            if(mode=='ballStick') {
+                bonds.forEach(b => {
+                    const p1=atoms[b.f], p2=atoms[b.t];
+                    const v1=new THREE.Vector3(p1.x*scale,p1.y*scale,p1.z*scale); const v2=new THREE.Vector3(p2.x*scale,p2.y*scale,p2.z*scale);
+                    const mid=new THREE.Vector3().addVectors(v1,v2).multiplyScalar(0.5); const dir=new THREE.Vector3().subVectors(v2,v1).normalize();
+                    const drawCyl = (offset) => {
+                        const d=v1.distanceTo(v2); const m=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,d,12), new THREE.MeshPhongMaterial({color:0xaaaaaa}));
+                        m.position.copy(mid).add(offset); m.lookAt(v2.clone().add(offset)); m.rotateX(Math.PI/2); moleculeGroup.add(m);
+                    };
+                    if(b.type===1) drawCyl(new THREE.Vector3(0,0,0));
+                    else {
+                        const perp = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0,1,0)).normalize().multiplyScalar(0.18);
+                        drawCyl(perp); drawCyl(perp.clone().negate()); if(b.type===3) drawCyl(new THREE.Vector3(0,0,0));
+                    }
+                });
+            }
+            const box = new THREE.Box3().setFromObject(moleculeGroup); moleculeGroup.position.sub(box.getCenter(new THREE.Vector3()));
+        }
+        function setRenderMode(m) { document.getElementById('btnBallStick').classList.toggle('active',m=='ballStick'); document.getElementById('btnSpaceFill').classList.toggle('active',m=='spaceFill'); renderMolecule(m); }
+
+        changeTask();
+    </script>
+</body>
+</html>
